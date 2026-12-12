@@ -1,0 +1,170 @@
+@startuml Ecommecer_mesaUML
+skinparam classAttributeIconSize 0
+left to right direction
+
+' ===== ENUMS =====
+enum Tamanho {
+  PEQUENA
+  MEDIA
+  GRANDE
+}
+
+enum Perfil {
+  ADM
+  CLIENTE
+}
+
+enum StatusPedido {
+  ABERTO
+  PAGO
+  CANCELADO
+}
+
+enum FormaPagamento {
+  PIX
+  CARTAO
+  BOLETO
+}
+
+enum StatusPagamento {
+  PENDENTE
+  APROVADO
+  RECUSADO
+}
+
+' ===== CLASSES =====
+class DefaultEntity <<MappedSuperclass>> {
+  - id : Long
+}
+
+class Pessoa {
+  - nome : String
+  - telefone : String
+  - email : String
+}
+
+class Fornecedor {
+  - cnpj : String
+}
+
+class Cliente {
+  - cpf : String
+  - dataNascimento : LocalDate
+}
+
+class Usuario {
+  - login : String
+  - senha : String
+  - perfis : Set<Perfil>
+  + {static} gerarHash(senha) : String
+  + {static} validarSenha(senha, hash) : boolean
+}
+
+class RecuperacaoSenha {
+  - tokenHash : String
+  - expiraEm : LocalDateTime
+  - usado : Boolean
+  + isValido(agora) : boolean
+}
+
+class Endereco {
+  - logradouro : String
+  - numero : String
+  - complemento : String
+  - bairro : String
+  - cidade : String
+  - estado : String
+  - cep : String
+}
+
+class Marca {
+  - nome : String
+  - paisOrigem : String
+}
+
+class Material {
+  - nome : String
+}
+
+class Cor {
+  - nome : String
+  - codigoHexadecimal : String
+}
+
+class Mesa {
+  - modelo : String
+  - descricao : String
+  - estoque : Integer
+  - preco : BigDecimal
+  - tamanho : Tamanho
+  - version : long
+}
+
+class Pedido {
+  - numero : String
+  - dataPedido : LocalDateTime
+  - valorTotal : BigDecimal
+  - status : StatusPedido
+  - enderecoEntrega : String
+  + adicionarItem(item) : void
+  + devolverEstoque() : void
+}
+
+class ItemPedido {
+  - quantidade : Integer
+  - valorUnitario : BigDecimal
+  + getSubtotal() : BigDecimal
+}
+
+class Pagamento {
+  - valor : BigDecimal
+  - dataPagamento : LocalDateTime
+  - forma : FormaPagamento
+  - status : StatusPagamento
+}
+
+' ===== HERANÇA =====
+DefaultEntity <|-- Pessoa
+DefaultEntity <|-- Usuario
+DefaultEntity <|-- RecuperacaoSenha
+DefaultEntity <|-- Endereco
+DefaultEntity <|-- Marca
+DefaultEntity <|-- Material
+DefaultEntity <|-- Cor
+DefaultEntity <|-- Mesa
+DefaultEntity <|-- Pedido
+DefaultEntity <|-- ItemPedido
+DefaultEntity <|-- Pagamento
+
+Pessoa <|-- Fornecedor
+Pessoa <|-- Cliente
+
+' ===== ONE TO ONE =====
+Fornecedor "1" -- "1" Marca : possui
+Usuario "1" -- "1" Pessoa : identifica
+Pedido "1" *-- "0..1" Pagamento : pagamento
+
+' ===== MANY TO ONE =====
+Fornecedor "1" o-- "0..*" Mesa : fornece
+Mesa "0..*" --> "1" Marca : pertence a
+Mesa "0..*" --> "1" Cor : tem cor
+Endereco "0..*" --> "1" Pessoa : pertence a
+Pedido "0..*" --> "1" Usuario : comprador
+RecuperacaoSenha "0..*" --> "1" Usuario : solicitada por
+
+' ===== COMPOSIÇÃO / AGREGAÇÃO =====
+Pedido "1" *-- "1..*" ItemPedido : itens
+ItemPedido "0..*" --> "1" Mesa : refere-se a
+
+' ===== MANY TO MANY =====
+Mesa "0..*" -- "1..*" Material : feita de (mesa_material)
+Cliente "0..*" -- "0..*" Mesa : lista de desejos (lista_desejo)
+
+' ===== ENUMS (uso) =====
+Mesa ..> Tamanho
+Usuario ..> Perfil
+Pedido ..> StatusPedido
+Pagamento ..> FormaPagamento
+Pagamento ..> StatusPagamento
+
+@enduml
